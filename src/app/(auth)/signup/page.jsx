@@ -296,11 +296,14 @@ const SignUpPage = () => {
                                     <div className="flex flex-col items-center gap-4 sm:flex-row">
                                         <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#E8F0EB] bg-[#E8F0EB]">
                                             {imagePreview ? (
-                                               <Image
+                                                <Image
                                                     src={imagePreview}
                                                     alt="Profile preview"
+                                                    width={80}
+                                                    height={80}
+                                                    unoptimized
                                                     className="h-full w-full object-cover"
-                                                /> 
+                                                />
                                             ) : (
                                                 <span className="text-3xl text-[#174B35]">
                                                     +

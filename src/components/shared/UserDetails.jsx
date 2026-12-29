@@ -150,13 +150,13 @@ const UserDetails = () => {
             ) : (
                 <div className="flex w-full items-center gap-3 lg:w-auto">
                     <Link
-                        href="/login"
+                        href="/signin"
                         className="btn h-11 min-h-11 flex-1 rounded-full border border-white/70 bg-transparent px-5 text-sm font-semibold text-white hover:border-white hover:bg-white hover:text-[#174B35] lg:flex-none"
                     >
                         Login
                     </Link>
                     <Link
-                        href="/register"
+                        href="/signup"
                         className="btn h-11 min-h-11 flex-1 rounded-full border-none bg-[#F07824] px-5 text-sm font-semibold text-white shadow-sm hover:bg-white hover:text-[#174B35] lg:flex-none"
                     >
                         Register

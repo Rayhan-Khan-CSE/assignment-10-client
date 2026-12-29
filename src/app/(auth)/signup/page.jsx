@@ -386,7 +386,7 @@ const SignUpPage = () => {
                         <p className="mt-8 text-center text-sm text-gray-600">
                             Already have an account?{" "}
                             <Link
-                                href="/login"
+                                href="/signin"
                                 className="font-bold text-[#174B35] transition hover:text-[#F07824]"
                             >
                                 Login Here

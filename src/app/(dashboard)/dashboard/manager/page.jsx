@@ -1,6 +1,6 @@
 import React from 'react';
 
-const ManagerOverviewPage = () => {
+const ManagerPage = () => {
     return (
         <div>
             Hi 5

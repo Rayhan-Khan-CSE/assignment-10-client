@@ -1,6 +1,6 @@
 import React from 'react';
 
-const CustomerOverviewPage = () => {
+const CustomerPage = () => {
     return (
         <div>
             Hi 1

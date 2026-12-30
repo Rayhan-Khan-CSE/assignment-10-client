@@ -1,6 +1,6 @@
 import React from 'react';
 
-const AdminOverviewPage = () => {
+const AdminPage = () => {
     return (
         <div>
             Hi 10

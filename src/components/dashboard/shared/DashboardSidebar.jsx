@@ -8,10 +8,8 @@ import {
     FiGrid,
     FiClipboard,
     FiPackage,
-    FiPlusCircle,
     FiUsers,
     FiUser,
-    FiFileText,
     FiLogOut,
     FiCoffee,
     FiCalendar,
@@ -40,12 +38,6 @@ const navigationByRole = {
                 title: "My Bookings",
                 href: "/dashboard/customer/bookings",
                 icon: FiCalendar,
-            },
-            {
-                title: "Booking Details",
-                href: "/dashboard/customer/bookings",
-                // /[id]",
-                icon: FiClipboard,
             },
             {
                 title: "Profile Management",

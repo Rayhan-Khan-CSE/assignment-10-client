@@ -1,11 +1,11 @@
 import React from 'react';
 
-const ManagerPage = () => {
+const ManagerOverviewPage = () => {
     return (
         <div>
-            
+            Hi 5
         </div>
     );
 };
 
-export default ManagerPage;
+export default ManagerOverviewPage;

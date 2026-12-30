@@ -74,11 +74,6 @@ const navigationByRole = {
                 icon: FiClipboard,
             },
             {
-                title: "Booking Requests",
-                href: "/dashboard/manager/bookings",
-                icon: FiCalendar,
-            },
-            {
                 title: "Manage Confirmed Events",
                 href: "/dashboard/manager/events",
                 icon: FiCheckCircle,

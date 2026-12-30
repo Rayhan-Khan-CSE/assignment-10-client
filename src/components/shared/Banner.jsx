@@ -8,7 +8,7 @@ const HeroSection = () => {
     return (
         <section className="relative overflow-hidden bg-[#FAFCFA]">
             <div className="absolute -left-32 top-20 h-72 w-72 rounded-full bg-[#E8F0EB] blur-3xl opacity-70" />
-            <div className="container relative mx-auto px-5 py-14 sm:px-8 md:py-20 lg:px-12 lg:py-24">
+            <div className="container relative mx-auto px-5 py-8 sm:px-8 md:py-12 lg:px-12 lg:py-16">
                 <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-14">
                     <motion.div
                         initial={{ opacity: 0, x: -40 }}

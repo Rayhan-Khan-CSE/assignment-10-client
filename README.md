@@ -6,7 +6,7 @@ CaterPro is a responsive catering management platform designed to make event cat
 
 Live URL
 
-http://localhost:3000
+https://assignment-10-client-chi.vercel.app
 
 Key Features
 

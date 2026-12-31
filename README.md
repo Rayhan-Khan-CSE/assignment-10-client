@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+CaterPro – Catering Management Platform
 
-## Getting Started
+Project Purpose
 
-First, run the development server:
+CaterPro is a responsive catering management platform designed to make event catering services easier and more organized. Customers can explore catering packages, book services, manage bookings, make payments, and share reviews. Managers can manage packages and bookings, while admins can monitor the overall platform.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Live URL
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+http://localhost:3000
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+Key Features
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Customer
+Browse available catering packages.
+Search and filter packages by category and price.
+View detailed package information.
+Book catering packages for events.
+Manage and track bookings.
+Make online payments using SSLCommerz.
+Submit reviews and ratings.
+Update user profile.
+Get assistance from the AI CaterPro Assistant.
 
-## Learn More
+Manager
+Manage catering packages.
+View customer bookings.
+Update booking status.
+Monitor package-related activities.
 
-To learn more about Next.js, take a look at the following resources:
+Admin
+Manage users and categories.
+View and manage all bookings.
+Monitor transactions and payment status.
+Access admin dashboard and platform information.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+General Features
+Responsive design for mobile, tablet, and desktop.
+Secure authentication and role-based dashboards.
+REST API integration.
+AI-powered catering assistant.
+User-friendly interface.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Technologies Used
+Frontend
+Next.js
+React.js
+Tailwind CSS
+DaisyUI
+Better Auth
+React Icons
+React Toastify
 
-## Deploy on Vercel
+Backend
+Node.js
+Express.js
+MongoDB
+JSON Web Token (JWT)
+Gemini AI API
+SSLCommerz Payment Gateway
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+NPM Packages Used
+Frontend Packages
+npm install better-auth
+npm install react-icons
+npm install react-toastify
+npm install tailwindcss
+npm install daisyui
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Backend Packages
+npm install express
+npm install mongodb
+npm install mongoose
+npm install cors
+npm install dotenv
+npm install jsonwebtoken
+npm install jose
+npm install @google/generative-ai

@@ -1,9 +1,10 @@
+import ProfileSettings from '@/components/dashboard/ProfileSettings';
 import React from 'react';
 
 const ProfilePage = () => {
     return (
         <div>
-            Hi 9
+            <ProfileSettings />
         </div>
     );
 };

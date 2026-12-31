@@ -124,7 +124,7 @@ const UserDetails = () => {
                                         Dashboard
                                     </Link>
                                     <Link
-                                        href={`${dashboardRoute}/profile`}
+                                        href="/profile"
                                         onClick={closeDropdown}
                                         className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-[#E8F0EB] hover:text-[#174B35]"
                                     >

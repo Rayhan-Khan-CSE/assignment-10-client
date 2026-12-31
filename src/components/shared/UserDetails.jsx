@@ -24,7 +24,7 @@ const UserDetails = () => {
             }
             setOpen(false);
             toast.success("Logged out successfully!");
-            router.push("/login");
+            router.push("/signin");
             router.refresh();
         } catch (error) {
             console.error("Logout error:", error);

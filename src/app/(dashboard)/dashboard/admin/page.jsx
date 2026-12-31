@@ -1,5 +1,5 @@
-
 "use client";
+import { apiRequest } from "@/lib/api";
 
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -87,7 +87,7 @@ export default function AdminDashboard() {
     try {
       setError("");
 
-      const response = await fetch(
+      const response = await apiRequest(
         `${API_URL}/api/admin/dashboard`,
         {
           method: "GET",

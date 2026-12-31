@@ -1,6 +1,5 @@
-
 "use client";
-
+import { apiRequest } from "@/lib/api";
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 
@@ -46,7 +45,7 @@ export default function AdminManagersPage() {
     try {
       setError("");
 
-      const response = await fetch(
+      const response = await apiRequest(
         `${API_URL}/api/admin/managers`,
         {
           method: "GET",
@@ -120,7 +119,7 @@ export default function AdminManagersPage() {
     try {
       setUpdatingId(manager._id);
 
-      const response = await fetch(
+      const response = await apiRequest(
         `${API_URL}/api/admin/managers/${manager._id}/status`,
         {
           method: "PATCH",
@@ -173,7 +172,7 @@ export default function AdminManagersPage() {
       setDetailsError("");
       setDetailsLoading(true);
 
-      const response = await fetch(
+      const response = await apiRequest(
         `${API_URL}/api/admin/managers/${managerId}`,
         {
           method: "GET",

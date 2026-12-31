@@ -1,5 +1,5 @@
-
 "use client";
+import { apiRequest } from "@/lib/api";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -41,12 +41,12 @@ export default function CustomerBookingsPage() {
             setError("");
 
             const [bookingResponse, paymentResponse] = await Promise.all([
-                fetch(`${API_URL}/api/customer/bookings`, {
+                apiRequest(`${API_URL}/api/customer/bookings`, {
                     credentials: "include",
                     signal,
                 }),
 
-                fetch(`${API_URL}/api/customer/payments`, {
+                apiRequest(`${API_URL}/api/customer/payments`, {
                     credentials: "include",
                     signal,
                 }),
@@ -124,7 +124,7 @@ export default function CustomerBookingsPage() {
         try {
             setCancellingId(bookingId);
 
-            const response = await fetch(
+            const response = await apiRequest(
                 `${API_URL}/api/customer/bookings/${bookingId}/cancel`,
                 {
                     method: "PATCH",

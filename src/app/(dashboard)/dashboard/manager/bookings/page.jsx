@@ -1,12 +1,11 @@
-
 "use client";
 
+import { apiRequest } from "@/lib/api";
 import { useEffect, useState } from "react";
 import {
   FiCalendar,
   FiMapPin,
   FiUsers,
-  FiDollarSign,
   FiEye,
   FiCheck,
   FiX,
@@ -30,51 +29,50 @@ const ManageBookingsPage = () => {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch(`${API_URL}/api/manager/bookings`, {
-      credentials: "include",
-      signal: controller.signal,
-    })
-      .then(async (response) => {
+    const fetchBookings = async () => {
+      try {
+        if (!API_URL) {
+          throw new Error("API URL is not configured.");
+        }
+
+        const response = await apiRequest(
+          `${API_URL}/api/manager/bookings`,
+          {
+            credentials: "include",
+            signal: controller.signal,
+          }
+        );
+
         const result = await response.json();
 
         if (!response.ok) {
           throw new Error(result.message || "Failed to load bookings");
         }
 
-        return result;
-      })
-      .then((result) => {
         setBookings(result.bookings || []);
-      })
-      .catch((error) => {
+      } catch (error) {
         if (error.name !== "AbortError") {
           console.error("Load bookings:", error);
-          toast.error(error.message);
+          toast.error(error.message || "Failed to load bookings");
         }
-      })
-      .finally(() => {
+      } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
         }
-      });
+      }
+    };
+
+    fetchBookings();
 
     return () => controller.abort();
   }, []);
 
   // Accept or reject booking
   const updateBookingStatus = async (bookingId, status) => {
-    const action = status === "Confirmed" ? "accept" : "reject";
-
-    const confirmed = window.confirm(
-      `Are you sure you want to ${action} this booking?`
-    );
-
-    if (!confirmed) return;
-
     try {
       setUpdatingId(bookingId);
 
-      const response = await fetch(
+      const response = await apiRequest(
         `${API_URL}/api/manager/bookings/${bookingId}/status`,
         {
           method: "PATCH",
@@ -92,6 +90,7 @@ const ManageBookingsPage = () => {
         throw new Error(result.message || "Could not update booking");
       }
 
+      // Update booking list
       setBookings((previousBookings) =>
         previousBookings.map((booking) =>
           booking._id === bookingId
@@ -100,14 +99,22 @@ const ManageBookingsPage = () => {
         )
       );
 
-      if (selectedBooking?._id === bookingId) {
-        setSelectedBooking({ ...selectedBooking, status });
-      }
+      // Update selected booking modal
+      setSelectedBooking((previousBooking) =>
+        previousBooking?._id === bookingId
+          ? { ...previousBooking, status }
+          : previousBooking
+      );
 
-      toast.success(result.message || `Booking ${action}ed successfully`);
+      // Show success toast
+      if (status === "Confirmed") {
+        toast.success(result.message || "Booking accepted successfully!");
+      } else if (status === "Rejected") {
+        toast.success(result.message || "Booking rejected successfully!");
+      }
     } catch (error) {
       console.error("Update booking:", error);
-      toast.error(error.message);
+      toast.error(error.message || "Something went wrong");
     } finally {
       setUpdatingId("");
     }
@@ -146,16 +153,24 @@ const ManageBookingsPage = () => {
     (booking) => booking.status === "Rejected"
   ).length;
 
+  // Format date
   const formatDate = (date) => {
     if (!date) return "Not provided";
 
-    return new Date(date).toLocaleDateString("en-GB", {
+    const formattedDate = new Date(date);
+
+    if (Number.isNaN(formattedDate.getTime())) {
+      return "Not provided";
+    }
+
+    return formattedDate.toLocaleDateString("en-GB", {
       day: "numeric",
       month: "short",
       year: "numeric",
     });
   };
 
+  // Status style
   const getStatusStyle = (status) => {
     if (status === "Confirmed") {
       return "bg-green-100 text-green-700";
@@ -195,6 +210,7 @@ const ManageBookingsPage = () => {
                 {bookings.length}
               </h2>
             </div>
+
             <div className="rounded-lg bg-[#E8F0EB] p-3 text-[#174B35]">
               <FiCalendar size={23} />
             </div>
@@ -209,6 +225,7 @@ const ManageBookingsPage = () => {
                 {pendingCount}
               </h2>
             </div>
+
             <div className="rounded-lg bg-orange-100 p-3 text-orange-600">
               <FiClock size={23} />
             </div>
@@ -223,6 +240,7 @@ const ManageBookingsPage = () => {
                 {confirmedCount}
               </h2>
             </div>
+
             <div className="rounded-lg bg-green-100 p-3 text-green-700">
               <FiCheck size={23} />
             </div>
@@ -262,6 +280,7 @@ const ManageBookingsPage = () => {
           <h2 className="text-lg font-bold text-[#174B35]">
             Customer Booking Requests
           </h2>
+
           <p className="mt-1 text-sm text-gray-500">
             Review booking information and respond to pending requests.
           </p>
@@ -274,9 +293,11 @@ const ManageBookingsPage = () => {
         ) : filteredBookings.length === 0 ? (
           <div className="p-12 text-center">
             <FiCalendar className="mx-auto mb-3 text-4xl text-gray-300" />
+
             <h3 className="font-semibold text-gray-700">
               No bookings found
             </h3>
+
             <p className="mt-1 text-sm text-gray-500">
               No booking requests match your search.
             </p>
@@ -329,7 +350,11 @@ const ManageBookingsPage = () => {
 
                   <p className="flex items-center gap-2">
                     <FiMapPin className="shrink-0 text-[#F07824]" />
-                    <span>{booking.location || "Location not provided"}</span>
+                    <span>
+                      {booking.eventLocation ||
+                        booking.location ||
+                        "Location not provided"}
+                    </span>
                   </p>
 
                   <p className="flex items-center gap-2">
@@ -365,7 +390,8 @@ const ManageBookingsPage = () => {
                         disabled={updatingId === booking._id}
                         className="flex items-center justify-center gap-1 rounded-lg bg-[#174B35] px-3 py-2.5 text-sm font-semibold text-white hover:bg-[#103b29] disabled:opacity-50"
                       >
-                        <FiCheck /> Accept
+                        <FiCheck />
+                        {updatingId === booking._id ? "Updating..." : "Accept"}
                       </button>
 
                       <button
@@ -375,7 +401,8 @@ const ManageBookingsPage = () => {
                         disabled={updatingId === booking._id}
                         className="flex items-center justify-center gap-1 rounded-lg bg-red-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
                       >
-                        <FiX /> Reject
+                        <FiX />
+                        {updatingId === booking._id ? "Updating..." : "Reject"}
                       </button>
                     </>
                   )}
@@ -395,6 +422,7 @@ const ManageBookingsPage = () => {
                 <h2 className="text-xl font-bold text-[#174B35]">
                   Booking Details
                 </h2>
+
                 <p className="mt-1 text-xs text-gray-500">
                   Complete customer booking information
                 </p>
@@ -409,8 +437,10 @@ const ManageBookingsPage = () => {
             </div>
 
             <div className="space-y-5 p-5">
+              {/* Booking Status */}
               <div className="rounded-lg bg-[#E8F0EB] p-4">
                 <p className="text-sm text-gray-500">Booking Status</p>
+
                 <span
                   className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(
                     selectedBooking.status
@@ -420,6 +450,7 @@ const ManageBookingsPage = () => {
                 </span>
               </div>
 
+              {/* Customer Information */}
               <div>
                 <h3 className="mb-3 font-bold text-[#174B35]">
                   Customer Information
@@ -442,6 +473,7 @@ const ManageBookingsPage = () => {
                 </div>
               </div>
 
+              {/* Event Information */}
               <div className="border-t pt-4">
                 <h3 className="mb-3 font-bold text-[#174B35]">
                   Event Information
@@ -449,18 +481,15 @@ const ManageBookingsPage = () => {
 
                 <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                   <p>
-                    <span className="text-gray-500">Event Type:</span>{" "}
-                    {selectedBooking.eventType || "Not provided"}
-                  </p>
-
-                  <p>
                     <span className="text-gray-500">Event Date:</span>{" "}
                     {formatDate(selectedBooking.eventDate)}
                   </p>
 
                   <p>
                     <span className="text-gray-500">Location:</span>{" "}
-                    {selectedBooking.location || "Not provided"}
+                    {selectedBooking.eventLocation ||
+                      selectedBooking.location ||
+                      "Not provided"}
                   </p>
 
                   <p>
@@ -479,6 +508,7 @@ const ManageBookingsPage = () => {
                 )}
               </div>
 
+              {/* Selected Catering Package */}
               <div className="border-t pt-4">
                 <h3 className="mb-3 font-bold text-[#174B35]">
                   Selected Catering Package
@@ -493,11 +523,7 @@ const ManageBookingsPage = () => {
 
                   <p className="mt-2 text-sm text-gray-600">
                     Price per person: ৳
-                    {Number(
-                      selectedBooking.pricePerPerson ??
-                        selectedBooking.package?.pricePerPerson ??
-                        0
-                    ).toLocaleString()}
+                    {Number(selectedBooking.pricePerPerson || 0).toLocaleString()}
                   </p>
 
                   <div className="mt-4">
@@ -506,31 +532,38 @@ const ManageBookingsPage = () => {
                     </p>
 
                     <ul className="space-y-2">
-                      {(selectedBooking.menuItems ||
-                        selectedBooking.package?.menuItems ||
-                        []).map((item, index) => (
-                        <li
-                          key={item._id || index}
-                          className="rounded-md bg-[#FAFCFA] p-2 text-sm text-gray-600"
-                        >
-                          <span className="font-medium text-[#174B35]">
-                            {item.itemName}
-                          </span>
-                          {item.category && ` — ${item.category}`}
-                          {item.description && (
-                            <p className="mt-1 text-xs text-gray-500">
-                              {item.description}
-                            </p>
-                          )}
-                        </li>
-                      ))}
+                      {(selectedBooking.menuItems || []).map(
+                        (item, index) => (
+                          <li
+                            key={item._id || index}
+                            className="rounded-md bg-[#FAFCFA] p-2 text-sm text-gray-600"
+                          >
+                            <span className="font-medium text-[#174B35]">
+                              {typeof item === "string"
+                                ? item
+                                : item.itemName ||
+                                  item.name ||
+                                  item.title ||
+                                  `Menu Item ${index + 1}`}
+                            </span>
+
+                            {typeof item !== "string" && item.category && (
+                              <span> — {item.category}</span>
+                            )}
+
+                            {typeof item !== "string" &&
+                              item.description && (
+                                <p className="mt-1 text-xs text-gray-500">
+                                  {item.description}
+                                </p>
+                              )}
+                          </li>
+                        )
+                      )}
                     </ul>
 
-                    {(
-                      selectedBooking.menuItems ||
-                      selectedBooking.package?.menuItems ||
-                      []
-                    ).length === 0 && (
+                    {(!selectedBooking.menuItems ||
+                      selectedBooking.menuItems.length === 0) && (
                       <p className="text-sm text-gray-500">
                         Menu information not available.
                       </p>
@@ -539,16 +572,14 @@ const ManageBookingsPage = () => {
                 </div>
               </div>
 
+              {/* Booking Amount */}
               <div className="rounded-lg bg-[#174B35] p-4 text-white">
                 <p className="text-sm text-white/80">
                   Fixed Total Booking Amount
                 </p>
 
                 <h3 className="mt-1 text-2xl font-bold">
-                  ৳
-                  {Number(
-                    selectedBooking.totalAmount || 0
-                  ).toLocaleString()}
+                  ৳{Number(selectedBooking.totalAmount || 0).toLocaleString()}
                 </h3>
 
                 <p className="mt-2 text-xs text-white/70">
@@ -557,6 +588,7 @@ const ManageBookingsPage = () => {
                 </p>
               </div>
 
+              {/* Accept and Reject Buttons */}
               {selectedBooking.status === "Pending" && (
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <button
@@ -569,7 +601,10 @@ const ManageBookingsPage = () => {
                     disabled={updatingId === selectedBooking._id}
                     className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#174B35] px-4 py-3 font-semibold text-white hover:bg-[#103b29] disabled:opacity-50"
                   >
-                    <FiCheck /> Accept Booking
+                    <FiCheck />
+                    {updatingId === selectedBooking._id
+                      ? "Updating..."
+                      : "Accept Booking"}
                   </button>
 
                   <button
@@ -582,7 +617,10 @@ const ManageBookingsPage = () => {
                     disabled={updatingId === selectedBooking._id}
                     className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-3 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
                   >
-                    <FiX /> Reject Booking
+                    <FiX />
+                    {updatingId === selectedBooking._id
+                      ? "Updating..."
+                      : "Reject Booking"}
                   </button>
                 </div>
               )}

@@ -1,5 +1,5 @@
-
 "use client";
+import { apiRequest } from "@/lib/api";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -57,7 +57,7 @@ const ManagerPage = () => {
 
     const loadDashboard = async () => {
       try {
-        const response = await fetch(
+        const response = await apiRequest(
           `${API_URL}/api/manager/dashboard`,
           {
             credentials: "include",
@@ -102,7 +102,7 @@ const ManagerPage = () => {
       setLoading(true);
       setError("");
 
-      const response = await fetch(
+      const response = await apiRequest(
         `${API_URL}/api/manager/dashboard`,
         {
           credentials: "include",

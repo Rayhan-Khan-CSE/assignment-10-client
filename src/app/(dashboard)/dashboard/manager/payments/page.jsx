@@ -1,5 +1,5 @@
-
 "use client";
+import { apiRequest } from "@/lib/api";
 
 import { useEffect, useState } from "react";
 import {
@@ -40,7 +40,7 @@ export default function ManagerPaymentsPage() {
       try {
         setLoading(true);
 
-        const response = await fetch(
+        const response = await apiRequest(
           `${API_URL}/api/manager/payments`,
           {
             method: "GET",

@@ -1,5 +1,5 @@
-
 "use client";
+import { apiRequest } from "@/lib/api";
 
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
@@ -45,7 +45,7 @@ const AdminCustomersPage = () => {
     try {
       setError("");
 
-      const response = await fetch(`${API_URL}/api/admin/customers`, {
+      const response = await apiRequest(`${API_URL}/api/admin/customers`, {
         method: "GET",
         credentials: "include",
         signal,
@@ -106,7 +106,7 @@ const AdminCustomersPage = () => {
       setDetailsLoading(true);
       setSelectedCustomer(null);
 
-      const response = await fetch(
+      const response = await apiRequest(
         `${API_URL}/api/admin/customers/${customerId}`,
         {
           method: "GET",
@@ -159,7 +159,7 @@ const AdminCustomersPage = () => {
       setUpdatingId(roleCustomer._id);
       setRoleError("");
 
-      const response = await fetch(
+      const response = await apiRequest(
         `${API_URL}/api/admin/customers/${roleCustomer._id}/role`,
         {
           method: "PATCH",

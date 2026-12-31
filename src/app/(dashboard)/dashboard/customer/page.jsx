@@ -1,5 +1,5 @@
-
 "use client";
+import { apiRequest } from "@/lib/api";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -73,7 +73,7 @@ const CustomerPage = () => {
     // Fetch dashboard data
     const fetchDashboardData = async (signal) => {
         try {
-            const response = await fetch(
+            const response = await apiRequest(
                 `${API_URL}/api/customer/dashboard`,
                 {
                     method: "GET",

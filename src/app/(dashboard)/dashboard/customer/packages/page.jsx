@@ -1,5 +1,5 @@
-
 "use client";
+import { apiRequest } from "@/lib/api";
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
@@ -33,7 +33,7 @@ export default function CustomerPackagesPage() {
         try {
             setError("");
 
-            const response = await fetch(
+            const response = await apiRequest(
                 `${API_URL}/api/customer/packages`,
                 {
                     method: "GET",
@@ -380,7 +380,7 @@ export default function CustomerPackagesPage() {
 
                                     {/* Details Button */}
                                     <Link
-                                        href={`/dashboard/customer/packages/${packageId}`}
+                                        href={`/packages/${packageId}`}
                                         className="btn mt-5 w-full border-none bg-[#174B35] text-white hover:bg-[#103B29]"
                                     >
                                         View Package Details

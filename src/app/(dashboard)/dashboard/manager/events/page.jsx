@@ -1,5 +1,5 @@
-
 "use client";
+import { apiRequest } from "@/lib/api";
 
 import { useEffect, useState } from "react";
 import {
@@ -29,7 +29,7 @@ const ManageEventsPage = () => {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch(`${API_URL}/api/manager/events`, {
+    apiRequest(`${API_URL}/api/manager/events`, {
       credentials: "include",
       signal: controller.signal,
     })
@@ -71,7 +71,7 @@ const ManageEventsPage = () => {
     try {
       setUpdatingId(bookingId);
 
-      const response = await fetch(
+      const response = await apiRequest(
         `${API_URL}/api/manager/events/${bookingId}/status`,
         {
           method: "PATCH",

@@ -1,5 +1,5 @@
-
 "use client";
+import { apiRequest } from "@/lib/api";
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -79,7 +79,7 @@ export default function ManagePackagesPage() {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch(`${API_URL}/api/manager/packages`, {
+    apiRequest(`${API_URL}/api/manager/packages`, {
       credentials: "include",
       signal: controller.signal,
     })
@@ -306,7 +306,7 @@ export default function ManagePackagesPage() {
         ? `${API_URL}/api/manager/packages/${editingId}`
         : `${API_URL}/api/manager/packages`;
 
-      const response = await fetch(url, {
+      const response = await apiRequest(url, {
         method: editingId ? "PATCH" : "POST",
         credentials: "include",
         headers: {
@@ -360,7 +360,7 @@ export default function ManagePackagesPage() {
     if (!confirmed) return;
 
     try {
-      const response = await fetch(
+      const response = await apiRequest(
         `${API_URL}/api/manager/packages/${item._id}`,
         {
           method: "DELETE",

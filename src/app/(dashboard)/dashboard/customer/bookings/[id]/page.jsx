@@ -1,9 +1,12 @@
 "use client";
 
+import { apiRequest } from "@/lib/api";
+
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { apiFetch } from "@/lib/api";
 
 import {
     FiArrowLeft,
@@ -40,13 +43,17 @@ export default function BookingDetailsPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [cancelling, setCancelling] = useState(false);
+    const [paying, setPaying] = useState(false);
+    const [rating, setRating] = useState(5);
+    const [reviewText, setReviewText] = useState("");
+    const [reviewed, setReviewed] = useState(false);
 
     // Fetch booking details
     const fetchBooking = useCallback(async (signal) => {
         try {
             setError("");
 
-            const response = await fetch(
+            const response = await apiRequest(
                 `${API_URL}/api/customer/bookings/${bookingId}`,
                 {
                     credentials: "include",
@@ -99,7 +106,7 @@ export default function BookingDetailsPage() {
         try {
             setCancelling(true);
 
-            const response = await fetch(
+            const response = await apiRequest(
                 `${API_URL}/api/customer/bookings/${bookingId}/cancel`,
                 {
                     method: "PATCH",
@@ -121,6 +128,26 @@ export default function BookingDetailsPage() {
         } finally {
             setCancelling(false);
         }
+    };
+
+    const handlePayment = async () => {
+        try {
+            setPaying(true);
+            const result = await apiFetch(`/api/payment/initiate/${bookingId}`, { method: "POST" });
+            window.location.assign(result.paymentUrl);
+        } catch (error) {
+            alert(error.message || "Could not start payment");
+            setPaying(false);
+        }
+    };
+
+    const submitReview = async (event) => {
+        event.preventDefault();
+        try {
+            await apiFetch("/api/reviews", { method: "POST", body: JSON.stringify({ bookingId, rating: Number(rating), comment: reviewText }) });
+            setReviewed(true);
+            alert("Thank you for your review!");
+        } catch (error) { alert(error.message || "Could not submit review"); }
     };
 
     // Format price
@@ -680,11 +707,9 @@ export default function BookingDetailsPage() {
                             Amount to Pay: {formatPrice(totalAmount)}
                         </p>
 
-                        <p className="mt-3 text-xs leading-5 text-orange-800">
-                            Online payment will be available after the
-                            payment gateway is connected and verified by
-                            the server.
-                        </p>
+                        <button onClick={handlePayment} disabled={paying} className="btn mt-4 w-full bg-[#174B35] text-white sm:w-auto">
+                            {paying ? "Redirecting to payment..." : "Pay Full Amount with SSLCommerz"}
+                        </button>
                     </div>
                 )}
 
@@ -697,6 +722,18 @@ export default function BookingDetailsPage() {
                     </div>
                 )}
             </section>
+
+            {booking.status === "Completed" && isPaid && !reviewed && (
+                <form onSubmit={submitReview} className="mt-6 space-y-3 rounded-2xl border border-[#E8F0EB] bg-white p-5 shadow-sm sm:p-7">
+                    <h2 className="text-lg font-bold text-[#174B35]">Review Your Catering Service</h2>
+                    <label className="block text-sm font-medium">Rating
+                        <select className="select select-bordered mt-1 block w-full max-w-xs" value={rating} onChange={e => setRating(e.target.value)}>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} / 5</option>)}</select>
+                    </label>
+                    <textarea className="textarea textarea-bordered w-full" placeholder="Share your experience (optional)" value={reviewText} onChange={e=>setReviewText(e.target.value)} />
+                    <button className="btn bg-[#174B35] text-white">Submit Review</button>
+                </form>
+            )}
+            {reviewed && <p className="mt-5 rounded-xl bg-green-50 p-4 text-green-700">Your review has been submitted.</p>}
 
             {/* Back button */}
             <div className="mt-7">

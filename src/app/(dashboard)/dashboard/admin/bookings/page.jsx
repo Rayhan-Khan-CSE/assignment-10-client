@@ -1,9 +1,7 @@
 
 "use client";
-
 import { useEffect, useState, useCallback } from "react";
 import { apiFetch } from "@/lib/api";
-
 export default function AdminBookingsPage() {
   const [rows, setRows] = useState([]);
   const [search, setSearch] = useState("");
@@ -11,19 +9,14 @@ export default function AdminBookingsPage() {
   const [payment, setPayment] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   const load = useCallback(async () => {
     try {
       setLoading(true);
-
       const q = new URLSearchParams();
-
       if (search) q.set("search", search);
       if (status) q.set("status", status);
       if (payment) q.set("paymentStatus", payment);
-
       const d = await apiFetch(`/api/admin/all-bookings?${q}`);
-
       setRows(d.bookings || []);
       setError("");
     } catch (e) {
@@ -32,12 +25,10 @@ export default function AdminBookingsPage() {
       setLoading(false);
     }
   }, [search, status, payment]);
-
   useEffect(() => {
     const t = setTimeout(load, 300);
     return () => clearTimeout(t);
   }, [load]);
-
   return (
     <section className="mx-auto max-w-7xl space-y-5">
       <div>
@@ -46,7 +37,6 @@ export default function AdminBookingsPage() {
           Monitor platform bookings and payment status.
         </p>
       </div>
-
       <div className="grid gap-3 rounded-xl border bg-white p-4 md:grid-cols-3">
         <input
           className="input input-bordered"
@@ -54,7 +44,6 @@ export default function AdminBookingsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-
         <select
           className="select select-bordered"
           value={status}
@@ -73,7 +62,6 @@ export default function AdminBookingsPage() {
             <option key={x}>{x}</option>
           ))}
         </select>
-
         <select
           className="select select-bordered"
           value={payment}
@@ -85,11 +73,9 @@ export default function AdminBookingsPage() {
           ))}
         </select>
       </div>
-
       {error && (
         <p className="bg-red-50 p-3 text-red-700">{error}</p>
       )}
-
       {loading ? (
         <p>Loading bookings...</p>
       ) : (
@@ -106,7 +92,6 @@ export default function AdminBookingsPage() {
                 <th>Payment</th>
               </tr>
             </thead>
-
             <tbody>
               {rows.map((x) => (
                 <tr key={x._id}>
@@ -123,7 +108,6 @@ export default function AdminBookingsPage() {
                   <td>{x.paymentStatus || "Unpaid"}</td>
                 </tr>
               ))}
-
               {!rows.length && (
                 <tr>
                   <td colSpan="7" className="text-center">

@@ -1,9 +1,7 @@
 
 "use client";
-
 import { useEffect, useState, useCallback } from "react";
 import { apiFetch } from "@/lib/api";
-
 export default function AdminCategoriesPage() {
   const [items, setItems] = useState([]);
   const [name, setName] = useState("");
@@ -12,7 +10,6 @@ export default function AdminCategoriesPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-
   const load = useCallback(async () => {
     try {
       setLoading(true);
@@ -25,30 +22,23 @@ export default function AdminCategoriesPage() {
       setLoading(false);
     }
   }, []);
-
   useEffect(() => {
     const timer = setTimeout(() => {
       load();
     }, 0);
-
     return () => clearTimeout(timer);
   }, [load]);
-
   const create = async (e) => {
     e.preventDefault();
-
     try {
       setBusy(true);
-
       await apiFetch("/api/categories", {
         method: "POST",
         body: JSON.stringify({ name, description, image }),
       });
-
       setName("");
       setDescription("");
       setImage("");
-
       await load();
     } catch (e) {
       setError(e.message);
@@ -56,44 +46,35 @@ export default function AdminCategoriesPage() {
       setBusy(false);
     }
   };
-
   const edit = async (item) => {
     const name = prompt("Category name", item.name);
     if (name === null) return;
-
     const description = prompt(
       "Description",
       item.description || ""
     );
-
     if (description === null) return;
-
     try {
       await apiFetch(`/api/categories/${item._id}`, {
         method: "PATCH",
         body: JSON.stringify({ name, description }),
       });
-
       await load();
     } catch (e) {
       setError(e.message);
     }
   };
-
   const remove = async (id) => {
     if (!confirm("এই category delete করতে চান?")) return;
-
     try {
       await apiFetch(`/api/categories/${id}`, {
         method: "DELETE",
       });
-
       await load();
     } catch (e) {
       setError(e.message);
     }
   };
-
   const toggle = async (item) => {
     try {
       await apiFetch(`/api/categories/${item._id}`, {
@@ -102,13 +83,11 @@ export default function AdminCategoriesPage() {
           isActive: item.isActive === false,
         }),
       });
-
       await load();
     } catch (e) {
       setError(e.message);
     }
   };
-
   return (
     <section className="mx-auto max-w-6xl space-y-6">
       <div>
@@ -119,7 +98,6 @@ export default function AdminCategoriesPage() {
           Create and manage catering categories.
         </p>
       </div>
-
       <form
         onSubmit={create}
         className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-2"
@@ -131,21 +109,18 @@ export default function AdminCategoriesPage() {
           onChange={(e) => setName(e.target.value)}
           required
         />
-
         <input
           className="input input-bordered w-full"
           placeholder="Image URL (optional)"
           value={image}
           onChange={(e) => setImage(e.target.value)}
         />
-
         <textarea
           className="textarea textarea-bordered sm:col-span-2"
           placeholder="Description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
-
         <button
           disabled={busy}
           className="btn bg-emerald-700 text-white sm:col-span-2"
@@ -153,13 +128,11 @@ export default function AdminCategoriesPage() {
           {busy ? "Saving..." : "Add Category"}
         </button>
       </form>
-
       {error && (
         <p className="rounded bg-red-50 p-3 text-red-700">
           {error}
         </p>
       )}
-
       {loading ? (
         <p>Loading categories...</p>
       ) : (
@@ -173,7 +146,6 @@ export default function AdminCategoriesPage() {
                 <th>Actions</th>
               </tr>
             </thead>
-
             <tbody>
               {items.map((x) => (
                 <tr key={x._id}>
@@ -182,7 +154,6 @@ export default function AdminCategoriesPage() {
                   <td>
                     {x.isActive === false ? "Inactive" : "Active"}
                   </td>
-
                   <td className="flex gap-2">
                     <button
                       className="btn btn-sm"
@@ -190,7 +161,6 @@ export default function AdminCategoriesPage() {
                     >
                       Edit
                     </button>
-
                     <button
                       className="btn btn-sm"
                       onClick={() => toggle(x)}
@@ -199,7 +169,6 @@ export default function AdminCategoriesPage() {
                         ? "Activate"
                         : "Deactivate"}
                     </button>
-
                     <button
                       className="btn btn-sm btn-error"
                       onClick={() => remove(x._id)}
@@ -209,7 +178,6 @@ export default function AdminCategoriesPage() {
                   </td>
                 </tr>
               ))}
-
               {!items.length && (
                 <tr>
                   <td colSpan="4" className="text-center">

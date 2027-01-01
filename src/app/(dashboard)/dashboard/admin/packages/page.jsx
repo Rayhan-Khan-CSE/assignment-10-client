@@ -1,9 +1,7 @@
 
 "use client";
-
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
-
 export default function AdminPackagesPage() {
   const [rows, setRows] = useState([]);
   const [search, setSearch] = useState("");
@@ -14,8 +12,6 @@ export default function AdminPackagesPage() {
   const [pricePerPerson, setPricePerPerson] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
-
-  // Load packages
   const load = useCallback(async () => {
     try {
       setLoading(true);
@@ -30,8 +26,6 @@ export default function AdminPackagesPage() {
       setLoading(false);
     }
   }, [search]);
-
-  // Fetch packages when search changes
   useEffect(() => {
     const timer = setTimeout(() => {
       load();
@@ -39,8 +33,6 @@ export default function AdminPackagesPage() {
 
     return () => clearTimeout(timer);
   }, [load]);
-
-  // Open edit modal
   const openEditModal = (p) => {
     setSelectedPackage(p);
     setPackageName(p.packageName || "");
@@ -48,18 +40,13 @@ export default function AdminPackagesPage() {
     setDescription(p.description || "");
     setError("");
   };
-
-  // Close edit modal
   const closeEditModal = () => {
     if (saving) return;
     setSelectedPackage(null);
     setError("");
   };
-
-  // Update package
   const handleUpdate = async (e) => {
     e.preventDefault();
-
     if (
       !packageName.trim() ||
       !pricePerPerson ||
@@ -68,11 +55,9 @@ export default function AdminPackagesPage() {
       setError("Please enter a valid package name and price.");
       return;
     }
-
     try {
       setSaving(true);
       setError("");
-
       await apiFetch(
         `/api/admin/all-packages/${selectedPackage._id}`,
         {
@@ -84,7 +69,6 @@ export default function AdminPackagesPage() {
           }),
         }
       );
-
       setSelectedPackage(null);
       await load();
     } catch (e) {
@@ -93,8 +77,6 @@ export default function AdminPackagesPage() {
       setSaving(false);
     }
   };
-
-  // Show / Hide package
   const visibility = async (p) => {
     try {
       await apiFetch(
@@ -106,31 +88,24 @@ export default function AdminPackagesPage() {
           }),
         }
       );
-
       await load();
     } catch (e) {
       setError(e.message);
     }
   };
-
-  // Delete package
   const remove = async (p) => {
     if (!confirm("Package delete/archive করবেন?")) return;
-
     try {
       await apiFetch(`/api/admin/all-packages/${p._id}`, {
         method: "DELETE",
       });
-
       await load();
     } catch (e) {
       setError(e.message);
     }
   };
-
   return (
     <section className="mx-auto max-w-7xl space-y-5">
-      {/* Page Header */}
       <div>
         <h1 className="text-2xl font-bold text-slate-800">
           Manage Packages
@@ -139,8 +114,6 @@ export default function AdminPackagesPage() {
           All managers catering packages.
         </p>
       </div>
-
-      {/* Search */}
       <input
         type="text"
         className="input input-bordered w-full max-w-md bg-white"
@@ -148,15 +121,11 @@ export default function AdminPackagesPage() {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
-
-      {/* Error Message */}
       {error && !selectedPackage && (
         <p className="rounded-lg bg-red-50 p-3 text-red-700">
           {error}
         </p>
       )}
-
-      {/* Packages Table */}
       {loading ? (
         <p className="py-5 text-center">Loading packages...</p>
       ) : (
@@ -173,7 +142,6 @@ export default function AdminPackagesPage() {
                 <th>Action</th>
               </tr>
             </thead>
-
             <tbody>
               {rows.map((p) => (
                 <tr key={p._id}>
@@ -185,16 +153,12 @@ export default function AdminPackagesPage() {
                       {p.description}
                     </div>
                   </td>
-
                   <td>{p.managerId}</td>
                   <td>{p.category}</td>
-
                   <td>
                     ৳{Number(p.pricePerPerson || 0).toLocaleString()}
                   </td>
-
                   <td>{p.minGuestCount}</td>
-
                   <td>
                     <span
                       className={`badge ${
@@ -206,7 +170,6 @@ export default function AdminPackagesPage() {
                       {p.isAvailable === false ? "Hidden" : "Visible"}
                     </span>
                   </td>
-
                   <td>
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -215,14 +178,12 @@ export default function AdminPackagesPage() {
                       >
                         Edit
                       </button>
-
                       <button
                         className="btn btn-sm btn-outline"
                         onClick={() => visibility(p)}
                       >
                         {p.isAvailable === false ? "Show" : "Hide"}
                       </button>
-
                       <button
                         className="btn btn-sm btn-error"
                         onClick={() => remove(p)}
@@ -233,7 +194,6 @@ export default function AdminPackagesPage() {
                   </td>
                 </tr>
               ))}
-
               {!rows.length && (
                 <tr>
                   <td colSpan="7" className="py-8 text-center">
@@ -245,8 +205,6 @@ export default function AdminPackagesPage() {
           </table>
         </div>
       )}
-
-      {/* Edit Package Modal */}
       {selectedPackage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
@@ -254,7 +212,6 @@ export default function AdminPackagesPage() {
               <h2 className="text-xl font-bold text-slate-800">
                 Edit Package
               </h2>
-
               <button
                 type="button"
                 onClick={closeEditModal}
@@ -265,7 +222,6 @@ export default function AdminPackagesPage() {
                 ✕
               </button>
             </div>
-
             <form onSubmit={handleUpdate} className="space-y-4">
               <div>
                 <label className="mb-1 block text-sm font-medium">
@@ -279,7 +235,6 @@ export default function AdminPackagesPage() {
                   required
                 />
               </div>
-
               <div>
                 <label className="mb-1 block text-sm font-medium">
                   Price Per Person (BDT)
@@ -293,7 +248,6 @@ export default function AdminPackagesPage() {
                   required
                 />
               </div>
-
               <div>
                 <label className="mb-1 block text-sm font-medium">
                   Description
@@ -305,13 +259,11 @@ export default function AdminPackagesPage() {
                   onChange={(e) => setDescription(e.target.value)}
                 />
               </div>
-
               {error && selectedPackage && (
                 <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
                   {error}
                 </p>
               )}
-
               <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
@@ -321,7 +273,6 @@ export default function AdminPackagesPage() {
                 >
                   Cancel
                 </button>
-
                 <button
                   type="submit"
                   className="btn bg-[#174B35] text-white hover:bg-[#103B29]"

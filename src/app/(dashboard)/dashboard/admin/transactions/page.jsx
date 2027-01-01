@@ -1,14 +1,11 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
-
 export default function AdminTransactionsPage() {
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   useEffect(() => {
     apiFetch("/api/admin/all-transactions")
       .then((d) => {
@@ -18,9 +15,7 @@ export default function AdminTransactionsPage() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
-
   const success = summary.find((x) => x._id === "Success");
-
   return (
     <section className="mx-auto max-w-7xl space-y-5">
       <div>
@@ -31,7 +26,6 @@ export default function AdminTransactionsPage() {
           Verified payment records and platform revenue.
         </p>
       </div>
-
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {summary.map((x) => (
           <div
@@ -49,7 +43,6 @@ export default function AdminTransactionsPage() {
             </p>
           </div>
         ))}
-
         <div className="rounded-xl border bg-emerald-50 p-4">
           <p className="text-sm">
             Verified Revenue
@@ -59,13 +52,11 @@ export default function AdminTransactionsPage() {
           </p>
         </div>
       </div>
-
       {error && (
         <p className="bg-red-50 p-3 text-red-700">
           {error}
         </p>
       )}
-
       {loading ? (
         <p>Loading transactions...</p>
       ) : (
@@ -82,7 +73,6 @@ export default function AdminTransactionsPage() {
                 <th>Date</th>
               </tr>
             </thead>
-
             <tbody>
               {rows.map((x) => (
                 <tr key={x._id}>
@@ -105,7 +95,6 @@ export default function AdminTransactionsPage() {
                   </td>
                 </tr>
               ))}
-
               {!rows.length && (
                 <tr>
                   <td colSpan="7" className="text-center">

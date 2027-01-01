@@ -20,7 +20,6 @@ export const apiFetch = async (endpoint, options = {}) => {
   return result;
 };
 
-// Response-style helper for existing screens that need response.ok and response.json().
 export const apiRequest = async (url, options = {}) => {
   const { data } = await authClient.token().catch(() => ({ data: null }));
   const headers = new Headers(options.headers || {});

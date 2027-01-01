@@ -1,6 +1,5 @@
 "use client";
 import { apiRequest } from "@/lib/api";
-
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
@@ -17,9 +16,7 @@ import {
   FiImage,
 } from "react-icons/fi";
 import { toast } from "react-toastify";
-
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
 const emptyForm = {
   packageName: "",
   description: "",
@@ -31,14 +28,12 @@ const emptyForm = {
   isAvailable: true,
   menuItems: [],
 };
-
 const emptyMenu = {
   itemName: "",
   image: "",
   description: "",
   category: "",
 };
-
 const packageCategories = [
   "Wedding Catering",
   "Corporate Catering",
@@ -47,7 +42,6 @@ const packageCategories = [
   "Family Event Catering",
   "Other",
 ];
-
 const foodCategories = [
   "Main Course",
   "Appetizer",
@@ -56,42 +50,32 @@ const foodCategories = [
   "Salad",
   "Other",
 ];
-
 export default function ManagePackagesPage() {
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
-
   const [showModal, setShowModal] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState(null);
-
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
-
   const [menuForm, setMenuForm] = useState(emptyMenu);
   const [editingMenuIndex, setEditingMenuIndex] = useState(null);
-
   const packageImageRef = useRef(null);
   const menuImageRef = useRef(null);
-
-  // Load manager's packages
   useEffect(() => {
     const controller = new AbortController();
-
     apiRequest(`${API_URL}/api/manager/packages`, {
       credentials: "include",
       signal: controller.signal,
     })
       .then(async (response) => {
         const result = await response.json();
-
         if (!response.ok) {
           throw new Error(
             result.message || "Could not load packages"
           );
         }
-
         return result;
       })
       .then((result) => {
@@ -108,54 +92,38 @@ export default function ManagePackagesPage() {
           setLoading(false);
         }
       });
-
     return () => {
       controller.abort();
     };
   }, []);
-
-  // Upload image to existing Next.js ImgBB API
   const uploadImage = async (file) => {
     if (!file) return "";
-
     const data = new FormData();
     data.append("image", file);
-
     const response = await fetch("/api/upload-image", {
       method: "POST",
       body: data,
     });
-
     const result = await response.json();
-
     if (!response.ok) {
       throw new Error(result.message || "Image upload failed");
     }
-
     return result.imageUrl;
   };
-
-  // Update package form
   const handleChange = (e) => {
     const { name, value, checked, type } = e.target;
-
     setForm((previous) => ({
       ...previous,
       [name]: type === "checkbox" ? checked : value,
     }));
   };
-
-  // Update menu form
   const handleMenuChange = (e) => {
     const { name, value } = e.target;
-
     setMenuForm((previous) => ({
       ...previous,
       [name]: value,
     }));
   };
-
-  // Add or update menu item
   const handleSaveMenuItem = async () => {
     if (
       !menuForm.itemName.trim() ||
@@ -165,62 +133,47 @@ export default function ManagePackagesPage() {
       toast.warning("Please complete all menu item fields.");
       return;
     }
-
     try {
       let imageUrl = menuForm.image;
-
       const file = menuImageRef.current?.files?.[0];
-
       if (file) {
         imageUrl = await uploadImage(file);
       }
-
       const newItem = {
         itemName: menuForm.itemName.trim(),
         image: imageUrl,
         description: menuForm.description.trim(),
         category: menuForm.category,
       };
-
       setForm((previous) => {
         const updatedItems = [...previous.menuItems];
-
         if (editingMenuIndex !== null) {
           updatedItems[editingMenuIndex] = newItem;
         } else {
           updatedItems.push(newItem);
         }
-
         return {
           ...previous,
           menuItems: updatedItems,
         };
       });
-
       setMenuForm(emptyMenu);
       setEditingMenuIndex(null);
-
       if (menuImageRef.current) {
         menuImageRef.current.value = "";
       }
-
       toast.success("Menu item saved!");
     } catch (error) {
       toast.error(error.message);
     }
   };
-
-  // Edit menu item
   const editMenuItem = (index) => {
     setMenuForm({ ...form.menuItems[index] });
     setEditingMenuIndex(index);
-
     if (menuImageRef.current) {
       menuImageRef.current.value = "";
     }
   };
-
-  // Remove menu item
   const removeMenuItem = (index) => {
     setForm((previous) => ({
       ...previous,
@@ -228,32 +181,24 @@ export default function ManagePackagesPage() {
         (_, itemIndex) => itemIndex !== index
       ),
     }));
-
     if (editingMenuIndex === index) {
       setMenuForm(emptyMenu);
       setEditingMenuIndex(null);
     }
-
     toast.success("Menu item removed");
   };
-
-  // Open create form
   const openCreateModal = () => {
     setEditingId(null);
     setForm({ ...emptyForm, menuItems: [] });
     setMenuForm(emptyMenu);
     setEditingMenuIndex(null);
     setShowModal(true);
-
     if (packageImageRef.current) {
       packageImageRef.current.value = "";
     }
   };
-
-  // Open edit form
   const openEditModal = (item) => {
     setEditingId(item._id);
-
     setForm({
       packageName: item.packageName || "",
       description: item.description || "",
@@ -265,47 +210,35 @@ export default function ManagePackagesPage() {
       isAvailable: item.isAvailable ?? true,
       menuItems: item.menuItems || [],
     });
-
     setMenuForm(emptyMenu);
     setEditingMenuIndex(null);
     setShowModal(true);
-
     if (packageImageRef.current) {
       packageImageRef.current.value = "";
     }
   };
-
-  // Create or update package
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (form.menuItems.length === 0) {
       toast.warning("Please add at least one menu item.");
       return;
     }
-
     try {
       setSaving(true);
-
       let packageImage = form.image;
-
       const packageFile = packageImageRef.current?.files?.[0];
-
       if (packageFile) {
         packageImage = await uploadImage(packageFile);
       }
-
       const packageData = {
         ...form,
         image: packageImage,
         pricePerPerson: Number(form.pricePerPerson),
         minGuestCount: Number(form.minGuestCount),
       };
-
       const url = editingId
         ? `${API_URL}/api/manager/packages/${editingId}`
         : `${API_URL}/api/manager/packages`;
-
       const response = await apiRequest(url, {
         method: editingId ? "PATCH" : "POST",
         credentials: "include",
@@ -314,32 +247,26 @@ export default function ManagePackagesPage() {
         },
         body: JSON.stringify(packageData),
       });
-
       const result = await response.json();
-
       if (!response.ok) {
         throw new Error(
           result.message || "Could not save package"
         );
       }
-
       if (editingId) {
         setPackages((previous) =>
           previous.map((item) =>
             item._id === editingId ? result.package : item
           )
         );
-
         toast.success("Package updated successfully!");
       } else {
         setPackages((previous) => [
           result.package,
           ...previous,
         ]);
-
         toast.success("Package created successfully!");
       }
-
       setShowModal(false);
       setForm({ ...emptyForm, menuItems: [] });
       setEditingId(null);
@@ -350,15 +277,11 @@ export default function ManagePackagesPage() {
       setSaving(false);
     }
   };
-
-  // Delete package
   const handleDelete = async (item) => {
     const confirmed = window.confirm(
       `Delete "${item.packageName}"?`
     );
-
     if (!confirmed) return;
-
     try {
       const response = await apiRequest(
         `${API_URL}/api/manager/packages/${item._id}`,
@@ -367,30 +290,23 @@ export default function ManagePackagesPage() {
           credentials: "include",
         }
       );
-
       const result = await response.json();
-
       if (!response.ok) {
         throw new Error(
           result.message || "Could not delete package"
         );
       }
-
       setPackages((previous) =>
         previous.filter((pkg) => pkg._id !== item._id)
       );
-
       toast.success("Package deleted successfully!");
     } catch (error) {
       toast.error(error.message);
     }
   };
-
-  // Filter packages by name
   const filteredPackages = packages.filter((item) =>
     item.packageName?.toLowerCase().includes(search.toLowerCase())
   );
-
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
@@ -398,26 +314,20 @@ export default function ManagePackagesPage() {
       </div>
     );
   }
-
   return (
     <div className="mx-auto w-full max-w-7xl space-y-7">
-
-      {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="text-sm font-bold uppercase tracking-wider text-[#F07824]">
             MANAGER PANEL
           </p>
-
           <h1 className="mt-2 text-2xl font-extrabold text-[#174B35] sm:text-3xl">
             Manage Catering Packages
           </h1>
-
           <p className="mt-2 text-sm text-gray-500">
             Create and manage your catering packages and food menus.
           </p>
         </div>
-
         <button
           onClick={openCreateModal}
           className="btn h-12 rounded-xl border-none bg-[#174B35] text-white hover:bg-[#F07824]"
@@ -426,34 +336,25 @@ export default function ManagePackagesPage() {
           Create Package
         </button>
       </div>
-
-      {/* Summary */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-
         <SummaryCard
           icon={<FiPackage size={23} />}
           title="Total Packages"
           value={packages.length}
         />
-
         <SummaryCard
           icon={<FiCoffee size={23} />}
           title="Available Packages"
           value={packages.filter((item) => item.isAvailable).length}
         />
-
         <SummaryCard
           icon={<FiUsers size={23} />}
           title="Unavailable Packages"
           value={packages.filter((item) => !item.isAvailable).length}
         />
-
       </div>
-
-      {/* Search */}
       <div className="relative">
         <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-
         <input
           type="text"
           value={search}
@@ -462,16 +363,12 @@ export default function ManagePackagesPage() {
           className="input h-12 w-full rounded-xl border-[#DCE8DF] bg-white pl-11 focus:border-[#174B35] focus:outline-none"
         />
       </div>
-
-      {/* Package Cards */}
       {filteredPackages.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#C9D9CE] bg-white px-5 py-16 text-center">
           <FiPackage size={40} className="mx-auto text-[#174B35]/40" />
-
           <h3 className="mt-4 text-lg font-bold text-[#174B35]">
             {search ? "No Matching Packages" : "No Packages Created Yet"}
           </h3>
-
           <p className="mt-2 text-sm text-gray-500">
             Create your first catering package to get started.
           </p>
@@ -498,7 +395,6 @@ export default function ManagePackagesPage() {
                     <FiImage size={45} />
                   </div>
                 )}
-
                 <span
                   className={`absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-bold ${
                     item.isAvailable
@@ -509,22 +405,18 @@ export default function ManagePackagesPage() {
                   {item.isAvailable ? "Available" : "Unavailable"}
                 </span>
               </div>
-
               <div className="space-y-4 p-5">
                 <div>
                   <span className="rounded-full bg-[#E8F0EB] px-3 py-1 text-xs font-semibold text-[#174B35]">
                     {item.category}
                   </span>
-
                   <h2 className="mt-3 text-xl font-extrabold text-[#174B35]">
                     {item.packageName}
                   </h2>
-
                   <p className="mt-2 line-clamp-2 text-sm text-gray-500">
                     {item.description}
                   </p>
                 </div>
-
                 <div className="grid grid-cols-2 gap-3 border-y border-[#E8F0EB] py-4">
                   <div>
                     <p className="text-xs text-gray-500">
@@ -534,7 +426,6 @@ export default function ManagePackagesPage() {
                       ৳{Number(item.pricePerPerson).toLocaleString("en-BD")}
                     </p>
                   </div>
-
                   <div>
                     <p className="text-xs text-gray-500">
                       Minimum Guests
@@ -544,14 +435,12 @@ export default function ManagePackagesPage() {
                     </p>
                   </div>
                 </div>
-
                 <div className="flex justify-between text-sm text-gray-500">
                   <span>Included Menu</span>
                   <span className="font-bold text-[#174B35]">
                     {item.menuItems?.length || 0} Items
                   </span>
                 </div>
-
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     onClick={() => setSelectedPackage(item)}
@@ -559,14 +448,12 @@ export default function ManagePackagesPage() {
                   >
                     <FiEye /> View
                   </button>
-
                   <button
                     onClick={() => openEditModal(item)}
                     className="btn btn-sm rounded-lg border-none bg-orange-50 text-[#F07824]"
                   >
                     <FiEdit2 /> Edit
                   </button>
-
                   <button
                     onClick={() => handleDelete(item)}
                     className="btn btn-sm rounded-lg border-none bg-red-50 text-red-500"
@@ -579,12 +466,9 @@ export default function ManagePackagesPage() {
           ))}
         </div>
       )}
-
-      {/* Create / Edit Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 p-3 sm:p-6">
           <div className="mx-auto my-4 w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-
             <div className="flex items-center justify-between bg-[#174B35] px-5 py-4 text-white">
               <div>
                 <h2 className="text-lg font-bold sm:text-xl">
@@ -594,7 +478,6 @@ export default function ManagePackagesPage() {
                   Add package details and its food menu.
                 </p>
               </div>
-
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
@@ -603,15 +486,11 @@ export default function ManagePackagesPage() {
                 <FiX size={22} />
               </button>
             </div>
-
             <form onSubmit={handleSubmit} className="space-y-7 p-5 sm:p-7">
-
-              {/* Package Information */}
               <section className="space-y-4">
                 <h3 className="border-b border-[#E8F0EB] pb-2 font-bold text-[#174B35]">
                   Package Information
                 </h3>
-
                 <div>
                   <label className="mb-2 block text-sm font-semibold">
                     Package Name *
@@ -625,7 +504,6 @@ export default function ManagePackagesPage() {
                     className="input w-full rounded-xl border-[#DCE8DF]"
                   />
                 </div>
-
                 <div>
                   <label className="mb-2 block text-sm font-semibold">
                     Description *
@@ -640,7 +518,6 @@ export default function ManagePackagesPage() {
                     className="textarea w-full rounded-xl border-[#DCE8DF]"
                   />
                 </div>
-
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-2 block text-sm font-semibold">
@@ -661,7 +538,6 @@ export default function ManagePackagesPage() {
                       ))}
                     </select>
                   </div>
-
                   <div>
                     <label className="mb-2 block text-sm font-semibold">
                       Price Per Person (BDT) *
@@ -677,7 +553,6 @@ export default function ManagePackagesPage() {
                       className="input w-full rounded-xl border-[#DCE8DF]"
                     />
                   </div>
-
                   <div>
                     <label className="mb-2 block text-sm font-semibold">
                       Minimum Guest Count *
@@ -693,7 +568,6 @@ export default function ManagePackagesPage() {
                       className="input w-full rounded-xl border-[#DCE8DF]"
                     />
                   </div>
-
                   <div>
                     <label className="mb-2 block text-sm font-semibold">
                       Package Image
@@ -704,7 +578,6 @@ export default function ManagePackagesPage() {
                       accept="image/*"
                       className="file-input w-full rounded-xl border-[#DCE8DF] text-xs"
                     />
-
                     {form.image && (
                       <div className="relative mt-3 h-20 w-28 overflow-hidden rounded-lg">
                         <Image
@@ -719,7 +592,6 @@ export default function ManagePackagesPage() {
                     )}
                   </div>
                 </div>
-
                 <div>
                   <label className="mb-2 block text-sm font-semibold">
                     Additional Information
@@ -733,7 +605,6 @@ export default function ManagePackagesPage() {
                     className="textarea w-full rounded-xl border-[#DCE8DF]"
                   />
                 </div>
-
                 <label className="flex items-center gap-3 rounded-xl bg-[#FAFCFA] p-4">
                   <input
                     type="checkbox"
@@ -747,8 +618,6 @@ export default function ManagePackagesPage() {
                   </span>
                 </label>
               </section>
-
-              {/* Menu Items */}
               <section className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8F0EB] pb-2">
                   <div>
@@ -759,19 +628,16 @@ export default function ManagePackagesPage() {
                       Add multiple food items to this package.
                     </p>
                   </div>
-
                   <span className="rounded-full bg-[#E8F0EB] px-3 py-1 text-xs font-bold text-[#174B35]">
                     {form.menuItems.length} Items
                   </span>
                 </div>
-
                 <div className="space-y-3 rounded-xl border border-[#E8F0EB] bg-[#FAFCFA] p-4">
                   <h4 className="text-sm font-bold text-[#174B35]">
                     {editingMenuIndex !== null
                       ? "Edit Menu Item"
                       : "Add Menu Item"}
                   </h4>
-
                   <input
                     name="itemName"
                     value={menuForm.itemName}
@@ -779,7 +645,6 @@ export default function ManagePackagesPage() {
                     placeholder="Food item name"
                     className="input w-full rounded-lg border-[#DCE8DF] bg-white"
                   />
-
                   <select
                     name="category"
                     value={menuForm.category}
@@ -793,7 +658,6 @@ export default function ManagePackagesPage() {
                       </option>
                     ))}
                   </select>
-
                   <textarea
                     name="description"
                     value={menuForm.description}
@@ -802,7 +666,6 @@ export default function ManagePackagesPage() {
                     rows={2}
                     className="textarea w-full rounded-lg border-[#DCE8DF] bg-white"
                   />
-
                   <div>
                     <label className="mb-2 block text-xs font-semibold text-gray-600">
                       Item Image (Optional)
@@ -814,7 +677,6 @@ export default function ManagePackagesPage() {
                       className="file-input w-full rounded-lg border-[#DCE8DF] bg-white text-xs"
                     />
                   </div>
-
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
@@ -826,14 +688,12 @@ export default function ManagePackagesPage() {
                         ? "Update Item"
                         : "Add Item"}
                     </button>
-
                     {editingMenuIndex !== null && (
                       <button
                         type="button"
                         onClick={() => {
                           setMenuForm(emptyMenu);
                           setEditingMenuIndex(null);
-
                           if (menuImageRef.current) {
                             menuImageRef.current.value = "";
                           }
@@ -845,8 +705,6 @@ export default function ManagePackagesPage() {
                     )}
                   </div>
                 </div>
-
-                {/* Menu list */}
                 <div className="space-y-3">
                   {form.menuItems.map((item, index) => (
                     <div
@@ -870,7 +728,6 @@ export default function ManagePackagesPage() {
                             </div>
                           )}
                         </div>
-
                         <div>
                           <p className="text-sm font-bold text-[#174B35]">
                             {item.itemName}
@@ -883,7 +740,6 @@ export default function ManagePackagesPage() {
                           </p>
                         </div>
                       </div>
-
                       <div className="flex gap-2">
                         <button
                           type="button"
@@ -892,7 +748,6 @@ export default function ManagePackagesPage() {
                         >
                           <FiEdit2 /> Edit
                         </button>
-
                         <button
                           type="button"
                           onClick={() => removeMenuItem(index)}
@@ -903,7 +758,6 @@ export default function ManagePackagesPage() {
                       </div>
                     </div>
                   ))}
-
                   {form.menuItems.length === 0 && (
                     <p className="rounded-xl border border-dashed border-[#C9D9CE] p-5 text-center text-sm text-gray-500">
                       No menu items added yet.
@@ -911,7 +765,6 @@ export default function ManagePackagesPage() {
                   )}
                 </div>
               </section>
-
               <div className="flex flex-col-reverse justify-end gap-3 border-t border-[#E8F0EB] pt-5 sm:flex-row">
                 <button
                   type="button"
@@ -921,7 +774,6 @@ export default function ManagePackagesPage() {
                 >
                   Cancel
                 </button>
-
                 <button
                   type="submit"
                   disabled={saving}
@@ -938,8 +790,6 @@ export default function ManagePackagesPage() {
           </div>
         </div>
       )}
-
-      {/* View Package Details */}
       {selectedPackage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-6">
           <div className="my-auto max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white">
@@ -952,7 +802,6 @@ export default function ManagePackagesPage() {
                 <FiX size={22} />
               </button>
             </div>
-
             <div className="space-y-5 p-5 sm:p-7">
               {selectedPackage.image && (
                 <div className="relative h-52 overflow-hidden rounded-xl">
@@ -966,7 +815,6 @@ export default function ManagePackagesPage() {
                   />
                 </div>
               )}
-
               <div>
                 <span className="rounded-full bg-[#E8F0EB] px-3 py-1 text-xs font-bold text-[#174B35]">
                   {selectedPackage.category}
@@ -978,7 +826,6 @@ export default function ManagePackagesPage() {
                   {selectedPackage.description}
                 </p>
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl bg-[#FAFCFA] p-4">
                   <FiDollarSign className="text-[#F07824]" size={22} />
@@ -989,7 +836,6 @@ export default function ManagePackagesPage() {
                     ৳{Number(selectedPackage.pricePerPerson).toLocaleString("en-BD")}
                   </p>
                 </div>
-
                 <div className="rounded-xl bg-[#FAFCFA] p-4">
                   <FiUsers className="text-[#F07824]" size={22} />
                   <p className="mt-2 text-xs text-gray-500">
@@ -1000,12 +846,10 @@ export default function ManagePackagesPage() {
                   </p>
                 </div>
               </div>
-
               <div>
                 <h3 className="font-bold text-[#174B35]">
                   Included Menu
                 </h3>
-
                 <div className="mt-3 space-y-3">
                   {(selectedPackage.menuItems || []).map((item, index) => (
                     <div
@@ -1028,7 +872,6 @@ export default function ManagePackagesPage() {
                           </div>
                         )}
                       </div>
-
                       <div>
                         <p className="text-sm font-bold text-[#174B35]">
                           {item.itemName}
@@ -1044,7 +887,6 @@ export default function ManagePackagesPage() {
                   ))}
                 </div>
               </div>
-
               {selectedPackage.additionalInfo && (
                 <div>
                   <h3 className="font-bold text-[#174B35]">
@@ -1059,19 +901,15 @@ export default function ManagePackagesPage() {
           </div>
         </div>
       )}
-
     </div>
   );
 }
-
-// Small reusable summary card
 function SummaryCard({ icon, title, value }) {
   return (
     <div className="flex items-center gap-4 rounded-2xl border border-[#E8F0EB] bg-white p-5 shadow-sm">
       <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#E8F0EB] text-[#174B35]">
         {icon}
       </div>
-
       <div>
         <p className="text-sm text-gray-500">{title}</p>
         <h3 className="text-2xl font-extrabold text-[#174B35]">

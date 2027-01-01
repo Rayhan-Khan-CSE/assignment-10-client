@@ -27,8 +27,6 @@ const NavbarContent = () => {
     return (
         <nav className="sticky top-0 z-50 w-full bg-[#174B35] shadow-md">
             <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-
-                {/* Logo */}
                 <Link
                     href="/"
                     onClick={() => setIsOpen(false)}
@@ -47,8 +45,6 @@ const NavbarContent = () => {
                         </span>
                     </div>
                 </Link>
-
-                {/* Desktop Navigation */}
                 <div className="hidden items-center gap-5 xl:gap-7 lg:flex">
                     {navLinks.map((link) => (
                         <Link
@@ -71,12 +67,9 @@ const NavbarContent = () => {
                     ))}
                 </div>
 
-                {/* Desktop User Details */}
                 <div className="hidden lg:block">
                     <UserDetails />
                 </div>
-
-                {/* Mobile Menu Button */}
                 <button
                     type="button"
                     onClick={() => setIsOpen(!isOpen)}
@@ -91,8 +84,6 @@ const NavbarContent = () => {
                     )}
                 </button>
             </div>
-
-            {/* Mobile Navigation */}
             {isOpen && (
                 <div className="border-t border-white/15 bg-[#174B35] px-5 py-5 shadow-lg lg:hidden">
                     <div className="mx-auto flex max-w-7xl flex-col gap-2">

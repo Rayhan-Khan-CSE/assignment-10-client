@@ -1,11 +1,9 @@
+
 "use client";
 
 import Image from "next/image";
 import Link from "next/link";
-import {
-  useParams,
-  useRouter,
-} from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { apiFetch } from "@/lib/api";
@@ -13,337 +11,366 @@ import { apiFetch } from "@/lib/api";
 const API = process.env.NEXT_PUBLIC_API_URL;
 
 export default function PackageDetailsPage() {
-  const { id } = useParams();
-  const router = useRouter();
+    const { id } = useParams();
+    const router = useRouter();
+    const { data: session } = authClient.useSession();
 
-  const { data: session } = authClient.useSession();
+    const [pkg, setPkg] = useState(null);
+    const [manager, setManager] = useState(null);
+    const [reviews, setReviews] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
 
-  const [pkg, setPkg] = useState(null);
-  const [manager, setManager] = useState(null);
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+    const [date, setDate] = useState("");
+    const [location, setLocation] = useState("");
+    const [guests, setGuests] = useState("");
+    const [phone, setPhone] = useState("");
+    const [requirements, setRequirements] = useState("");
 
-  const [date, setDate] = useState("");
-  const [minDate, setMinDate] = useState("");
-  const [location, setLocation] = useState("");
-  const [guests, setGuests] = useState("");
-  const [requirements, setRequirements] = useState("");
+    // Calculate tomorrow's date without useEffect
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
 
-  // Set minimum event date to tomorrow.
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const tomorrow = new Date();
+    const year = tomorrow.getFullYear();
+    const month = String(tomorrow.getMonth() + 1).padStart(2, "0");
+    const day = String(tomorrow.getDate()).padStart(2, "0");
 
-      tomorrow.setDate(tomorrow.getDate() + 1);
+    const minDate = `${year}-${month}-${day}`;
 
-      const year = tomorrow.getFullYear();
-      const month = String(
-        tomorrow.getMonth() + 1
-      ).padStart(2, "0");
-      const day = String(
-        tomorrow.getDate()
-      ).padStart(2, "0");
+    // Get session phone as fallback when input is empty
+    const sessionPhone = String(session?.user?.phone || "")
+        .replace(/\D/g, "")
+        .slice(0, 11);
 
-      setMinDate(`${year}-${month}-${day}`);
-    }, 0);
+    const phoneValue = phone || sessionPhone;
 
-    return () => clearTimeout(timer);
-  }, []);
+    // Load package and reviews
+    useEffect(() => {
+        if (!id) return;
 
-  // Load package and reviews.
-  useEffect(() => {
-    if (!id) return;
+        let cancelled = false;
 
-    Promise.all([
-      fetch(`${API}/api/packages/${id}`)
-        .then((r) => r.json()),
+        Promise.all([
+            fetch(`${API}/api/packages/${id}`).then((r) => r.json()),
+            fetch(`${API}/api/reviews/package/${id}`).then((r) => r.json()),
+        ])
+            .then(([p, r]) => {
+                if (cancelled) return;
 
-      fetch(`${API}/api/reviews/package/${id}`)
-        .then((r) => r.json()),
-    ])
-      .then(([p, r]) => {
-        if (!p.success) {
-          throw new Error(p.message);
+                if (!p.success) {
+                    throw new Error(p.message || "Failed to load package.");
+                }
+
+                setPkg(p.package);
+                setManager(p.manager);
+                setReviews(r.reviews || []);
+            })
+            .catch((e) => {
+                if (!cancelled) {
+                    setError(e.message);
+                }
+            })
+            .finally(() => {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [id]);
+
+    // Submit booking
+    const book = async (e) => {
+        e.preventDefault();
+        setError("");
+
+        if (!session?.user) {
+            router.push("/signin");
+            return;
         }
 
-        setPkg(p.package);
-        setManager(p.manager);
-        setReviews(r.reviews || []);
-      })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, [id]);
+        const cleanPhone = phoneValue.trim();
 
-  // Submit booking.
-  const book = async (e) => {
-    e.preventDefault();
-
-    if (!session?.user) {
-      router.push("/signin");
-      return;
-    }
-
-    try {
-      setBusy(true);
-
-      const d = await apiFetch(
-        "/api/customer/bookings",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            packageId: id,
-            eventDate: date,
-            eventLocation: location,
-            guestCount: Number(guests),
-            specialRequirements: requirements,
-          }),
+        if (!/^01[3-9]\d{8}$/.test(cleanPhone)) {
+            setError("Please enter a valid 11-digit Bangladesh mobile number.");
+            return;
         }
-      );
 
-      router.push(
-        `/dashboard/customer/bookings/${d.bookingId}`
-      );
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
+        try {
+            setBusy(true);
 
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-5xl p-10">
-        Loading package...
-      </div>
-    );
-  }
+            const result = await apiFetch("/api/customer/bookings", {
+                method: "POST",
+                body: JSON.stringify({
+                    packageId: id,
+                    eventDate: date,
+                    eventLocation: location,
+                    guestCount: Number(guests),
+                    customerPhone: cleanPhone,
+                    specialRequirements: requirements,
+                }),
+            });
 
-  if (error && !pkg) {
-    return (
-      <div className="mx-auto max-w-5xl p-10 text-red-700">
-        {error}
-      </div>
-    );
-  }
+            router.push(
+                `/dashboard/customer/bookings/${result.bookingId}`
+            );
 
-  return (
-    <main className="mx-auto max-w-6xl space-y-8 px-4 py-10">
-      <Link
-        href="/packages"
-        className="text-emerald-700"
-      >
-        ← All packages
-      </Link>
+        } catch (e) {
+            setError(e.message || "Could not submit booking.");
+        } finally {
+            setBusy(false);
+        }
+    };
 
-      {/* Package Information */}
-      <div className="grid gap-8 lg:grid-cols-2">
-        <div className="relative h-80 w-full overflow-hidden rounded-2xl">
-          <Image
-            src={
-              pkg.image ||
-              "https://images.unsplash.com/photo-1555244162-803834f70033?w=1000"
-            }
-            alt={pkg.packageName}
-            fill
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            className="object-cover"
-          />
-        </div>
-
-        <div className="space-y-4">
-          <p className="font-semibold text-emerald-700">
-            {pkg.categoryName || pkg.category}
-          </p>
-
-          <h1 className="text-3xl font-bold">
-            {pkg.packageName}
-          </h1>
-
-          <p className="text-slate-600">
-            {pkg.description}
-          </p>
-
-          <p className="text-2xl font-bold">
-            ৳{Number(pkg.pricePerPerson).toLocaleString()}
-
-            <span className="text-base font-normal">
-              {" "}per person
-            </span>
-          </p>
-
-          <p>
-            Minimum guests: {pkg.minGuestCount}
-          </p>
-
-          <p>{pkg.additionalInfo}</p>
-
-          {manager && (
-            <div className="rounded-xl bg-slate-50 p-4">
-              <b>Catering partner</b>
-
-              <p>{manager.name}</p>
-
-              <p className="text-sm text-slate-500">
-                {manager.email}
-              </p>
+    if (loading) {
+        return (
+            <div className="mx-auto max-w-5xl p-10">
+                Loading package...
             </div>
-          )}
-        </div>
-      </div>
+        );
+    }
 
-      {/* Included Menu */}
-      <section>
-        <h2 className="mb-4 text-2xl font-bold">
-          Included Menu
-        </h2>
+    if (error && !pkg) {
+        return (
+            <div className="mx-auto max-w-5xl p-10 text-red-700">
+                {error}
+            </div>
+        );
+    }
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(pkg.menuItems || []).map((m, i) => (
-            <div
-              key={i}
-              className="overflow-hidden rounded-xl border bg-white"
-            >
-              {m.image && (
-                <div className="relative h-36 w-full">
-                  <Image
-                    src={m.image}
-                    alt={m.itemName}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover"
-                  />
+    if (!pkg) {
+        return (
+            <div className="mx-auto max-w-5xl p-10">
+                Package not found.
+            </div>
+        );
+    }
+
+    return (
+        <main className="mx-auto max-w-6xl space-y-8 px-4 py-10">
+            <Link href="/packages" className="text-emerald-700">
+                ← All packages
+            </Link>
+
+            {/* Package Information */}
+            <div className="grid gap-8 lg:grid-cols-2">
+                <div className="relative h-80 w-full overflow-hidden rounded-2xl">
+                    <Image
+                        src={
+                            pkg.image ||
+                            "https://images.unsplash.com/photo-1555244162-803834f70033?w=1000"
+                        }
+                        alt={pkg.packageName || "Catering package"}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                        className="object-cover"
+                    />
                 </div>
-              )}
 
-              <div className="p-4">
-                <b>{m.itemName}</b>
+                <div className="space-y-4">
+                    <p className="font-semibold text-emerald-700">
+                        {pkg.categoryName || pkg.category}
+                    </p>
 
-                <p className="text-sm text-slate-600">
-                  {m.description}
-                </p>
+                    <h1 className="text-3xl font-bold">
+                        {pkg.packageName}
+                    </h1>
 
-                <small className="text-emerald-700">
-                  {m.category}
-                </small>
-              </div>
+                    <p className="text-slate-600">
+                        {pkg.description}
+                    </p>
+
+                    <p className="text-2xl font-bold">
+                        ৳{Number(pkg.pricePerPerson).toLocaleString()}
+                        <span className="text-base font-normal">
+                            {" "}per person
+                        </span>
+                    </p>
+
+                    <p>Minimum guests: {pkg.minGuestCount}</p>
+                    <p>{pkg.additionalInfo}</p>
+
+                    {manager && (
+                        <div className="rounded-xl bg-slate-50 p-4">
+                            <b>Catering partner</b>
+                            <p>{manager.name}</p>
+                            <p className="text-sm text-slate-500">
+                                {manager.email}
+                            </p>
+                        </div>
+                    )}
+                </div>
             </div>
-          ))}
-        </div>
-      </section>
 
-      {/* Booking and Reviews */}
-      <section className="grid gap-8 lg:grid-cols-2">
-        <form
-          onSubmit={book}
-          className="space-y-3 rounded-2xl border bg-white p-5"
-        >
-          <h2 className="text-xl font-bold">
-            Book This Package
-          </h2>
+            {/* Included Menu */}
+            <section>
+                <h2 className="mb-4 text-2xl font-bold">
+                    Included Menu
+                </h2>
 
-          {error && (
-            <p className="text-sm text-red-600">
-              {error}
-            </p>
-          )}
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {(pkg.menuItems || []).map((item, index) => (
+                        <div
+                            key={item._id || index}
+                            className="overflow-hidden rounded-xl border bg-white"
+                        >
+                            {item.image && (
+                                <div className="relative h-36 w-full">
+                                    <Image
+                                        src={item.image}
+                                        alt={item.itemName || "Menu item"}
+                                        fill
+                                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                                        className="object-cover"
+                                    />
+                                </div>
+                            )}
 
-          <label className="block text-sm">
-            Event date
+                            <div className="p-4">
+                                <b>{item.itemName}</b>
+                                <p className="text-sm text-slate-600">
+                                    {item.description}
+                                </p>
+                                <small className="text-emerald-700">
+                                    {item.category}
+                                </small>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </section>
 
-            <input
-              required
-              type="date"
-              min={minDate}
-              className="input input-bordered mt-1 w-full"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          </label>
+            {/* Booking and Reviews */}
+            <section className="grid gap-8 lg:grid-cols-2">
+                <form
+                    onSubmit={book}
+                    className="space-y-3 rounded-2xl border bg-white p-5"
+                >
+                    <h2 className="text-xl font-bold">
+                        Book This Package
+                    </h2>
 
-          <label className="block text-sm">
-            Event location
+                    {error && (
+                        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                            {error}
+                        </p>
+                    )}
 
-            <input
-              required
-              className="input input-bordered mt-1 w-full"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="Venue / address"
-            />
-          </label>
+                    <label className="block text-sm">
+                        Event date
+                        <input
+                            required
+                            type="date"
+                            min={minDate}
+                            className="input input-bordered mt-1 w-full"
+                            value={date}
+                            onChange={(e) => setDate(e.target.value)}
+                        />
+                    </label>
 
-          <label className="block text-sm">
-            Guest count
+                    <label className="block text-sm">
+                        Event location
+                        <input
+                            required
+                            className="input input-bordered mt-1 w-full"
+                            value={location}
+                            onChange={(e) => setLocation(e.target.value)}
+                            placeholder="Venue / address"
+                        />
+                    </label>
 
-            <input
-              required
-              min={pkg.minGuestCount || 1}
-              type="number"
-              className="input input-bordered mt-1 w-full"
-              value={guests}
-              onChange={(e) => setGuests(e.target.value)}
-            />
-          </label>
+                    {/* Customer Phone Number */}
+                    <label className="block text-sm">
+                        Customer phone number
 
-          <label className="block text-sm">
-            Special requirements
+                        <input
+                            required
+                            type="tel"
+                            inputMode="numeric"
+                            maxLength={11}
+                            pattern="01[3-9][0-9]{8}"
+                            className="input input-bordered mt-1 w-full"
+                            value={phoneValue}
+                            onChange={(e) =>
+                                setPhone(
+                                    e.target.value
+                                        .replace(/\D/g, "")
+                                        .slice(0, 11)
+                                )
+                            }
+                            placeholder="01XXXXXXXXX"
+                        />
 
-            <textarea
-              className="textarea textarea-bordered mt-1 w-full"
-              value={requirements}
-              onChange={(e) =>
-                setRequirements(e.target.value)
-              }
-            />
-          </label>
+                        <span className="mt-1 block text-xs text-slate-500">
+                            Enter your 11-digit Bangladesh mobile number.
+                        </span>
+                    </label>
 
-          <p className="text-xs text-slate-500">
-            Final total will be calculated securely by
-            the server. Payment is due only after
-            service completion.
-          </p>
+                    <label className="block text-sm">
+                        Guest count
+                        <input
+                            required
+                            min={pkg.minGuestCount || 1}
+                            type="number"
+                            className="input input-bordered mt-1 w-full"
+                            value={guests}
+                            onChange={(e) => setGuests(e.target.value)}
+                        />
+                    </label>
 
-          <button
-            disabled={busy}
-            className="btn w-full bg-emerald-700 text-white"
-          >
-            {busy
-              ? "Submitting..."
-              : "Submit Booking Request"}
-          </button>
-        </form>
+                    <label className="block text-sm">
+                        Special requirements
+                        <textarea
+                            className="textarea textarea-bordered mt-1 w-full"
+                            value={requirements}
+                            onChange={(e) => setRequirements(e.target.value)}
+                        />
+                    </label>
 
-        {/* Customer Reviews */}
-        <div className="rounded-2xl bg-emerald-50 p-5">
-          <h2 className="text-xl font-bold">
-            Customer Reviews
-          </h2>
+                    <p className="text-xs text-slate-500">
+                        Final total will be calculated securely by the server.
+                        Payment is due only after service completion.
+                    </p>
 
-          {reviews.map((r) => (
-            <div
-              key={r._id}
-              className="border-b border-emerald-100 py-3"
-            >
-              <b>
-                {r.customerName || "Customer"} ·
-                {" "}{ "★".repeat(r.rating)}
-              </b>
+                    <button
+                        type="submit"
+                        disabled={busy}
+                        className="btn w-full bg-emerald-700 text-white"
+                    >
+                        {busy ? "Submitting..." : "Submit Booking Request"}
+                    </button>
+                </form>
 
-              <p className="text-sm">
-                {r.comment}
-              </p>
-            </div>
-          ))}
+                {/* Customer Reviews */}
+                <div className="rounded-2xl bg-emerald-50 p-5">
+                    <h2 className="text-xl font-bold">
+                        Customer Reviews
+                    </h2>
 
-          {!reviews.length && (
-            <p className="mt-3 text-sm text-slate-600">
-              No reviews yet.
-            </p>
-          )}
-        </div>
-      </section>
-    </main>
-  );
+                    {reviews.map((review) => (
+                        <div
+                            key={review._id}
+                            className="border-b border-emerald-100 py-3"
+                        >
+                            <b>
+                                {review.customerName || "Customer"} ·{" "}
+                                {"★".repeat(Number(review.rating) || 0)}
+                            </b>
+
+                            <p className="text-sm">{review.comment}</p>
+                        </div>
+                    ))}
+
+                    {!reviews.length && (
+                        <p className="mt-3 text-sm text-slate-600">
+                            No reviews yet.
+                        </p>
+                    )}
+                </div>
+            </section>
+        </main>
+    );
 }

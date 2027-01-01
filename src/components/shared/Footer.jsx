@@ -33,21 +33,16 @@ const Footer = () => {
               </li>
               <li>
                 <Link href="/packages" className="hover:text-[#F07824] transition">
-                  Catering Services
-                </Link>
-              </li>
-              <li>
-                <Link href="/packages" className="hover:text-[#F07824] transition">
                   Browse Packages
                 </Link>
               </li>
               <li>
-                <Link href="/login" className="hover:text-[#F07824] transition">
+                <Link href="/signin" className="hover:text-[#F07824] transition">
                   Login
                 </Link>
               </li>
               <li>
-                <Link href="/register" className="hover:text-[#F07824] transition">
+                <Link href="/signup" className="hover:text-[#F07824] transition">
                   Register
                 </Link>
               </li>

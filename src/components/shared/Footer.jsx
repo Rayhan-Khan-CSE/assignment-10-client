@@ -22,6 +22,7 @@ const Footer = () => {
             </p>
           </div>
           <div>
+            {/* test */}
             <h3 className="text-lg font-semibold mb-5">
               Quick Links
             </h3>
